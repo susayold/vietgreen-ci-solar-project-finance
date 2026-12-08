@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   refresh:
@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout remote source of truth
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Run metadata-only official source crawl
         run: python -m analytics.refresh_official_sources
       - name: Check generated metadata
@@ -25,25 +27,30 @@ jobs:
           git diff --check
           python - <<'PY'
           import csv
+          import os
+          from collections import Counter
           from pathlib import Path
-          p=Path("evidence/REMOTE_SOURCE_LIVE_CHECK.csv")
-          rows=list(csv.DictReader(p.open(encoding="utf-8", newline="")))
-          assert len(rows) == 28
+
+          def read_csv(path):
+              with Path(path).open(encoding="utf-8", newline="") as source:
+                  return list(csv.DictReader(source))
+
+          expected = Counter((row["source_id"], row["url"]) for row in
+                             read_csv("evidence/SOURCE_REFRESH_MANIFEST.csv"))
+          rows = read_csv("evidence/REMOTE_SOURCE_LIVE_CHECK.csv")
+          actual = Counter((row["source_id"], row["url"]) for row in rows)
+          assert expected and actual == expected, "Refresh output differs from the controlled source manifest"
           assert all(row["raw_snapshot_stored"] == "FALSE" for row in rows)
-          print({"rows":len(rows),"raw_snapshot_stored":False})
+          statuses = Counter(row["fetch_status"] for row in rows)
+          assert statuses.keys() <= {"PASS", "WARN"}, statuses
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
+              print("## Official source live check", file=summary)
+              print(f"\nChecked {len(rows)} URLs: {statuses['PASS']} PASS, {statuses['WARN']} WARN.", file=summary)
+              print("\nDownload **official-source-live-check** for the metadata CSV.", file=summary)
           PY
       - name: Upload remote live-check artifact
         uses: actions/upload-artifact@v4
         with:
           name: official-source-live-check
           path: evidence/REMOTE_SOURCE_LIVE_CHECK.csv
-      - name: Commit metadata-only refresh
-        run: |
-          git config user.name "vietgreen-actions"
-          git config user.email "actions@users.noreply.github.com"
-          git add evidence/REMOTE_SOURCE_LIVE_CHECK.csv
-          if git diff --cached --quiet; then
-            exit 0
-          fi
-          git commit -m "chore: refresh official source metadata [skip ci]"
-          git push origin HEAD:main
+          if-no-files-found: error
