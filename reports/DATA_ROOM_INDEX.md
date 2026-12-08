@@ -30,7 +30,7 @@ The project data-room is represented by the repository, the workflow artifact an
 - Automated tests: 7 passed.
 - Mechanical release controls: 13 PASS, 1 WARN.
 - External gate tracker: 8 open transaction/evidence gates; no gate is closed by synthetic data alone.
-- Official source refresh: `.github/workflows/source-refresh.yml` crawls 26 controlled public URLs remotely and commits metadata only to `evidence/REMOTE_SOURCE_LIVE_CHECK.csv`; a weekly recheck is scheduled for Monday 02:00 UTC. Latest run 33371147810 / job 99422352549: 20 PASS / 6 non-blocking WARNs (two MOIT runner network-unreachable pages, NREL DNS and IRENA HTTP 403); artifact 9750130974, digest sha256:24d20a3bf9ee66f5eb94af620a40c3cc1352856ea97dcc413af02b4304d5b972; raw snapshots FALSE.
+- Official source refresh: [official-source-refresh](https://github.com/susayold/vietgreen-ci-solar-project-finance/actions/workflows/source-refresh.yml) checks the controlled public URLs in the [source refresh manifest](../evidence/SOURCE_REFRESH_MANIFEST.csv) each Monday at 02:00 UTC. The run summary records PASS/WARN counts and the `official-source-live-check` artifact holds the metadata CSV. The workflow stores no raw source snapshots. The [committed CSV](../evidence/REMOTE_SOURCE_LIVE_CHECK.csv) is a historical snapshot.
 - Locked input hashes: PASS.
 - Remote 8,760 artifact streams: 175,200 rows each in plan-specified Parquet plus CSV.GZ compatibility format; local_storage NONE.
 - Same-head remote comparator: 33367293807 / job 99410490341; 6/6 target files matched, baseline artifact 9748676847 and repeat artifact 9748704397; comparison metadata artifact 9748718166, raw artifact contents not stored.
