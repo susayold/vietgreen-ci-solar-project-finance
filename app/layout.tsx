@@ -35,13 +35,13 @@ export default function RootLayout({
 @media(max-width:620px){[data-author-profile] strong,[data-author-profile] a:first-of-type{flex-basis:100%}}
 @media print{[data-author-profile]{display:none}}
 `}</style>
-        <div data-author-profile="" data-i18n-ignore="" role="contentinfo" aria-label="Nguyễn Phạm Khôi Nguyên">
+        <footer data-author-profile="" data-i18n-ignore="" aria-label="Nguyễn Phạm Khôi Nguyên">
 <strong>Nguyễn Phạm Khôi Nguyên</strong>
 <a href="mailto:nguyen28052005@gmail.com" rel="noopener noreferrer">nguyen28052005@gmail.com</a>
 <a href="https://www.linkedin.com/in/nguy%E1%BB%85n-ph%E1%BA%A1m-kh%C3%B4i-nguy%C3%AAn-67964b404/" rel="noopener noreferrer" target="_blank">LinkedIn</a>
 <a href="https://github.com/susayold" rel="noopener noreferrer" target="_blank">GitHub</a>
 <a href="https://susayold.github.io/financial-risk-analytics-portfolio/" rel="noopener noreferrer" target="_blank">Portfolio</a>
-</div>
+</footer>
       </body>
     </html>
   );
