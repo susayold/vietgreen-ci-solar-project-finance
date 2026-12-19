@@ -1,0 +1,131 @@
+table Projects
+
+	column 'Project ID'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Project ID
+
+	column 'Project'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Project
+
+	column 'Country'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Country
+
+	column 'Screen'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Screen
+
+	column 'Capacity MW'
+		dataType: double
+		formatString: #,0.000
+		summarizeBy: none
+		sourceColumn: Capacity MW
+
+	column 'Observed generation GWh'
+		dataType: double
+		formatString: #,0.000
+		summarizeBy: none
+		sourceColumn: Observed generation GWh
+
+	column 'Frontier status'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Frontier status
+
+	column 'Customer ceiling VND kWh'
+		dataType: double
+		formatString: #,0.000
+		summarizeBy: none
+		sourceColumn: Customer ceiling VND kWh
+
+	column 'Sponsor floor VND kWh'
+		dataType: double
+		formatString: #,0.000
+		summarizeBy: none
+		sourceColumn: Sponsor floor VND kWh
+
+	column 'Lender floor VND kWh'
+		dataType: double
+		formatString: #,0.000
+		summarizeBy: none
+		sourceColumn: Lender floor VND kWh
+
+	column 'Negotiation gap VND kWh'
+		dataType: double
+		formatString: #,0.000
+		summarizeBy: none
+		sourceColumn: Negotiation gap VND kWh
+
+	column 'Base min DSCR'
+		dataType: double
+		formatString: #,0.000
+		summarizeBy: none
+		sourceColumn: Base min DSCR
+
+	column 'DSCR covenant'
+		dataType: double
+		formatString: #,0.000
+		summarizeBy: none
+		sourceColumn: DSCR covenant
+
+	column 'Debt capacity USD m'
+		dataType: double
+		formatString: #,0.000
+		summarizeBy: none
+		sourceColumn: Debt capacity USD m
+
+	column 'Next diligence actions'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Next diligence actions
+
+	column 'Decision'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Decision
+
+	column 'Source ID'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Source ID
+
+	measure 'Ready projects' = COUNTROWS ( FILTER ( Projects, Projects[Screen] = "ECONOMICS READY" ) )
+		formatString: #,0
+
+	measure 'Technical blocks' = COUNTROWS ( FILTER ( Projects, Projects[Screen] = "TECHNICAL BLOCK" ) )
+		formatString: #,0
+
+	measure 'Ready capacity MW' = CALCULATE ( SUM ( Projects[Capacity MW] ), Projects[Screen] = "ECONOMICS READY" )
+		formatString: #,0.000
+
+	measure 'Ready generation GWh' = CALCULATE ( SUM ( Projects[Observed generation GWh] ), Projects[Screen] = "ECONOMICS READY" )
+		formatString: #,0.000
+
+	measure 'Frontier gap' = IF ( HASONEVALUE ( Projects[Project ID] ), SELECTEDVALUE ( Projects[Negotiation gap VND kWh] ) )
+		formatString: #,0.00
+
+	measure 'Screening floor' = IF ( HASONEVALUE ( Projects[Project ID] ) && SELECTEDVALUE ( Projects[Screen] ) = "ECONOMICS READY", MAX ( SELECTEDVALUE ( Projects[Sponsor floor VND kWh] ), SELECTEDVALUE ( Projects[Lender floor VND kWh] ) ) )
+		formatString: #,0.00
+
+	measure 'Customer ceiling' = IF ( HASONEVALUE ( Projects[Project ID] ), SELECTEDVALUE ( Projects[Customer ceiling VND kWh] ) )
+		formatString: #,0.00
+
+	measure 'Base minimum DSCR' = IF ( HASONEVALUE ( Projects[Project ID] ), SELECTEDVALUE ( Projects[Base min DSCR] ) )
+		formatString: 0.00"x"
+
+	measure 'Modeled covenant' = IF ( HASONEVALUE ( Projects[Project ID] ), SELECTEDVALUE ( Projects[DSCR covenant] ) )
+		formatString: 0.00"x"
+
+	partition Projects = m
+		mode: import
+		source =
+			let
+			    Raw = #table({"Project ID", "Project", "Country", "Screen", "Capacity MW", "Observed generation GWh", "Frontier status", "Customer ceiling VND kWh", "Sponsor floor VND kWh", "Lender floor VND kWh", "Negotiation gap VND kWh", "Base min DSCR", "DSCR covenant", "Debt capacity USD m", "Next diligence actions", "Decision", "Source ID"}, {{"EU-GY-ALTAREA-BOLLENE-ROOF", "Altarea Bollene rooftop", "France", "ECONOMICS READY", 9.6, 12.0, "EMPTY - floor exceeds ceiling", 3561.8915159944363, 5080.6983837505795, 4635.095959898006, 1518.8068677561432, 1.35, 1.35, 7.39997365223709, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-ALTAREA"}, {"EU-GY-ALTAREA-PUCEUL", "Altarea Puceul rooftop", "France", "ECONOMICS READY", 3.0, 3.0, "EMPTY - floor exceeds ceiling", 3561.8915159944363, 6627.705043463143, 5793.870098284654, 3065.8135274687065, 1.35, 1.35, 1.82626291979349, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-ALTAREA"}, {"EU-GY-CMC-ANDRYCHOW", "CMC Andrychow rooftop", "Poland", "ECONOMICS READY", 0.653, 0.68565, "EMPTY - floor exceeds ceiling", 3561.8915159944363, 6434.979404612888, 6111.858853847937, 2873.087888618452, 1.35, 1.35, 0.38021817183761003, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-CMC"}, {"EU-GY-FRUEHAUF-AUXERRE", "Fruehauf Auxerre carports", "France", "ECONOMICS READY", 11.0, 12.7, "EMPTY - floor exceeds ceiling", 3561.8915159944363, 5592.306812934631, 5018.3124474965225, 2030.4152969401948, 1.3499999999999999, 1.35, 7.7984160913788205, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-FRUEHAUF"}, {"EU-GY-GIVA-CELLA", "GIVA Cella Dati", "Italy", "ECONOMICS READY", 3.0, 4.05, "EMPTY - floor exceeds ceiling", 3858.715808993973, 4498.331792304126, 4257.242790449698, 639.6159833101528, 1.3499999999999999, 1.35, 2.74731023466946, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-GIVA"}, {"EU-GY-GIVA-VISANO", "GIVA Visano", "Italy", "ECONOMICS READY", 8.0, 10.8, "EMPTY - floor exceeds ceiling", 3858.715808993973, 4498.331792304126, 4257.242790449698, 639.6159833101528, 1.35, 1.35, 7.326160625785221, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-GIVA"}, {"EU-GY-PANATTONI-MOISSY", "Panattoni Moissy Cramayel", "France", "ECONOMICS READY", 1.3, 1.321, "EMPTY - floor exceeds ceiling", 3561.8915159944363, 6504.74112772369, 5701.764629694019, 2942.8496117292534, 1.3499999999999999, 1.35, 0.8049950062800401, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-PANATTONI"}, {"EU-GY-PTP-CADIZ", "PTP Iberica Cadiz", "Spain", "ECONOMICS READY", 1.84, 2.4, "EMPTY - floor exceeds ceiling", 3265.0672229949, 4710.651990032452, 4288.795806444135, 1445.584767037552, 1.3499999999999999, 1.35, 1.35600720194648, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-PTP"}, {"EU-GY-SAFRAN-EVRY", "Safran Evry Corbeil", "France", "ECONOMICS READY", 8.6, 8.3, "EMPTY - floor exceeds ceiling", 3561.8915159944363, 6907.284735512286, 6003.287057603153, 3345.3932195178495, 1.3499999999999999, 1.35, 5.04079549812909, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-SAFRAN"}, {"EU-GY-SASOL-ITALY", "Sasol Terranova", "Italy", "ECONOMICS READY", 5.1, 7.61, "EMPTY - floor exceeds ceiling", 3858.715808993973, 3960.983057255447, 3851.65792095503, 102.26724826147392, 1.3499999999999999, 1.35, 5.1765, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-SASOL"}, {"EU-GY-STELLANTIS-CAEN", "Stellantis Caen", "France", "ECONOMICS READY", 4.0, 2.3, "EMPTY - floor exceeds ceiling", 3561.8915159944363, 12392.135514719517, 10076.295758576727, 8830.24399872508, 1.35, 1.35, 1.2832023984299, "ENGINEERING_VALIDATION · PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-STELLANTIS"}, {"EU-GY-STELLANTIS-CHARLEVILLE", "Stellantis Charleville", "France", "ECONOMICS READY", 8.0, 4.5, "EMPTY - floor exceeds ceiling", 3561.8915159944363, 12700.326100370885, 10300.213178256836, 9138.43458437645, 1.3499999999999999, 1.35, 2.47996411303214, "ENGINEERING_VALIDATION · PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-STELLANTIS"}, {"EU-GY-STELLANTIS-SLOVAKIA", "Stellantis Slovakia", "Slovakia", "ECONOMICS READY", 13.0, 7.0, "EMPTY - floor exceeds ceiling", 3413.4793694946684, 13554.043523991653, 10868.696407046824, 10140.564154496984, 1.35, 1.35, 3.28928094417779, "ENGINEERING_VALIDATION · PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-STELLANTIS"}, {"EU-GY-STELLANTIS-VALENCIENNES", "Stellantis Valenciennes", "France", "ECONOMICS READY", 6.0, 4.6, "EMPTY - floor exceeds ceiling", 3561.8915159944363, 8981.845819077422, 7557.221596314324, 5419.9543030829855, 1.3499999999999999, 1.35, 2.7448986593965197, "ENGINEERING_VALIDATION · PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-EU-STELLANTIS"}, {"IN-AZURE-GANDHINAGAR", "Azure Sun Gandhinagar rooftop", "India", "ECONOMICS READY", 2.5, 3.625, "EMPTY - floor exceeds ceiling", 1888.0125369003397, 3631.5334514811207, 3471.1727439466586, 1743.520914580781, 1.35, 1.35, 1.03108569728742, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "IFC-32148"}, {"IN-CLEANMAX-TN-30MW", "Clean Max Tamil Nadu", "India", "ECONOMICS READY", 30.0, 43.5, "EMPTY - floor exceeds ceiling", 1888.0125369003397, 3631.5334514811207, 3471.1727439466586, 1743.520914580781, 1.35, 1.35, 12.37302836744905, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "IFC-38331"}, {"IN-CLEANTECH-EXIDE-HALDIA", "Exide Haldia rooftop", "India", "ECONOMICS READY", 2.6, 3.77, "EMPTY - floor exceeds ceiling", 1888.0125369003397, 3631.5334514811207, 3471.1727439466586, 1743.520914580781, 1.3499999999999999, 1.35, 1.0723291251789202, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "CLEANTECH-HALDIA"}, {"IN-FPEL-ARISUDHANA", "FPEL Arisudhana rooftop", "India", "TECHNICAL BLOCK", 2.09, 30.5, "NOT MODELED - technical block", null, null, null, null, null, null, null, "ENGINEERING_VALIDATION · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "FPEL-ARISUDHANA"}, {"VN-GY-GOMALL", "GO Mall Vietnam portfolio", "Vietnam", "ECONOMICS READY", 9.0, 13.0, "EMPTY - floor exceeds ceiling", 3460.0, 3549.47998807, 3300.13683291, 89.47998807000022, 1.35, 1.35, 7.875, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-VN-GOMALL"}, {"VN-GY-LOTTEMART", "LOTTE Mart Vietnam portfolio", "Vietnam", "ECONOMICS READY", 2.66, 3.059, "EMPTY - floor exceeds ceiling", 3460.0, 4585.19752875, 4145.09940366, 1125.19752875, 1.35, 1.35, 1.92381423513122, "PPA_RESTRUCTURING · COUNTERPARTY_DILIGENCE · COD_TIMING_REVIEW · SPONSOR_SUPPORT_REVIEW · TRANSACTION_EVIDENCE", "NO LENDER / IC APPROVAL", "GY-VN-LOTTEMART"}}),
+			    Typed = Table.TransformColumnTypes(Raw, {{"Project ID", type text}, {"Project", type text}, {"Country", type text}, {"Screen", type text}, {"Capacity MW", type number}, {"Observed generation GWh", type number}, {"Frontier status", type text}, {"Customer ceiling VND kWh", type number}, {"Sponsor floor VND kWh", type number}, {"Lender floor VND kWh", type number}, {"Negotiation gap VND kWh", type number}, {"Base min DSCR", type number}, {"DSCR covenant", type number}, {"Debt capacity USD m", type number}, {"Next diligence actions", type text}, {"Decision", type text}, {"Source ID", type text}}, "en-US")
+			in
+			    Typed
