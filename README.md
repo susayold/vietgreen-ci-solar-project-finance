@@ -1,5 +1,7 @@
 # VietGreen — C&I Solar Project Finance
 
+**[VietGreen | GO! Mall debt sizing and sponsor review](extensions/lending/README.md)** · [Excel + Power BI](extensions/lending/VietGreen-review.zip)
+
 [Open the eight-page case study](https://susayold.github.io/vietgreen-ci-solar-project-finance/showcase/)
 
 A public-data project-finance case study connecting project research, physical

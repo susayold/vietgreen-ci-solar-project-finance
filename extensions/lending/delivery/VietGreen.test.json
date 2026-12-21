@@ -1,0 +1,61 @@
+{
+  "excel": "Desktop",
+  "checks": {
+    "Funding!B13": 0,
+    "Returns!B29": 0,
+    "Returns!C29": 0,
+    "Returns!B30": 0,
+    "Returns!C30": 0,
+    "Physical!B15": 0
+  },
+  "perturbations": [
+    {
+      "input": "Terms!B6",
+      "original": 3460.0,
+      "shock": 3800,
+      "output": "Returns!E26",
+      "before": -95.17060341397298,
+      "after": -75.41655287364446
+    },
+    {
+      "input": "Terms!B8",
+      "original": 0.7160442317914316,
+      "shock": 0.9,
+      "output": "Capacity!B9",
+      "before": 143.17121032762486,
+      "after": 181.5728850715685
+    },
+    {
+      "input": "Terms!B15",
+      "original": 0.08,
+      "shock": 0.11,
+      "output": "Capacity!B9",
+      "before": 143.17121032762486,
+      "after": 119.96265363193153
+    },
+    {
+      "input": "Cases!B6",
+      "original": 3.0,
+      "shock": 5,
+      "output": "Outcomes!B6",
+      "before": 1.1185914274989297,
+      "after": 0.8614707913866293
+    },
+    {
+      "input": "Cases!F10",
+      "original": 90.0,
+      "shock": 140,
+      "output": "Outcomes!B10",
+      "before": 0.9743290858634024,
+      "after": 0.6799161437500814
+    },
+    {
+      "input": "Terms!B25",
+      "original": 0.064,
+      "shock": 0.09,
+      "output": "Refinance!B10",
+      "before": 5.818405637187503,
+      "after": -7.486085689606348
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+table Risk
+
+	measure 'Minimum DSCR' = MAXX(TOPN(1,'Risk','Risk'[Scenario],ASC),'Risk'[C01])
+		formatString: 0.00
+
+	measure 'Lock periods' = MAXX(TOPN(1,'Risk','Risk'[Scenario],ASC),'Risk'[C02])
+		formatString: 0.00
+
+	measure 'Reserve used' = MAXX(TOPN(1,'Risk','Risk'[Scenario],ASC),'Risk'[C03])
+		formatString: 0.00
+
+	measure 'Cash cure' = MAXX(TOPN(1,'Risk','Risk'[Scenario],ASC),'Risk'[C04])
+		formatString: 0.00
+
+	measure 'Capex and delay' = MAXX(TOPN(1,'Risk','Risk'[Scenario],ASC),'Risk'[C05])
+		formatString: 0.00
+
+	measure 'Sponsor NPV' = MAXX(TOPN(1,'Risk','Risk'[Scenario],ASC),'Risk'[C06])
+		formatString: 0.00
+
+	measure 'Loan cover' = MAXX(TOPN(1,'Risk','Risk'[Scenario],ASC),'Risk'[C07])
+		formatString: 0.00
+
+	measure 'Project cover' = MAXX(TOPN(1,'Risk','Risk'[Scenario],ASC),'Risk'[C08])
+		formatString: 0.00
+
+	column Scenario
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Scenario
+
+	column C01
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C01
+
+	column C02
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C02
+
+	column C03
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C03
+
+	column C04
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C04
+
+	column C05
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C05
+
+	column C06
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C06
+
+	column C07
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C07
+
+	column C08
+		dataType: double
+		summarizeBy: none
+		sourceColumn: C08
+
+	partition Risk = m
+		mode: import
+		source =
+				#table(type table [Scenario = text, C01 = number, C02 = number, C03 = number, C04 = number, C05 = number, C06 = number, C07 = number, C08 = number], {
+					{"01  Base", 1.50427238166738, 0, 0, 0, 0, -95.17060341397297, 1.461002154480121, 1.675792726428845},
+					{"02  Delay", 1.11859142749893, 1, 0, 0, 2.863424206552498, -103.613203102534797, 1.419868793329814, 1.634659365278538},
+					{"03  Overrun", 1.53003617521442, 0, 0, 0, 43.216875000000002, -135.525168362394311, 1.486068866792272, 1.704358234418719},
+					{"04  P90", 1.35, 0, 0, 0, 0, -112.498462319044023, 1.30916898379669, 1.500904787620746},
+					{"05  Rate", 1.169171466012576, 0, 0, 0, 0, -115.656468200783792, 1.461002154480121, 1.675792726428845},
+					{"06  Late AR", 0.974329085863402, 1, 0.384698841431806, 1.279636981170197, 0, -101.734326182364128, 1.407798115822809, 1.634162527126119},
+					{"07  Combined", 0.523866513618376, 6, 7.796281209345001, 10.395199842127333, 47.154083284009687, -188.012218043292222, 1.250233182403219, 1.455884237324126},
+					{"08  Severe", 0.279854350128616, 14, 17.999600589075566, 26.426956004901164, 63.349348413104998, -230.099355383179642, 1.085850674745128, 1.271542199993039}
+				})
