@@ -1,5 +1,15 @@
 # VietGreen | GO! Mall debt sizing and sponsor review
 
+## Reviewed edition · 24 Dec 2026
+
+The base debt screen passes while sponsor NPV is negative VND 95.17bn. Check financial viability, debt coverage and price limits separately.
+
+**Try it** · Terms B6 → Approval B6:B11 → Returns B31
+
+[Updated workbook and Power BI](VietGreen-review.zip) · [Desktop checks](delivery/verified-desktop.csv) · [Excel tests](delivery/VietGreen.review.csv)
+
+Check InputAudit before using the results. A failed sync leaves the prior snapshot visible. The original test inputs and desktop.csv remain for comparison.
+
 [Download Excel and Power BI together](VietGreen-review.zip) · [Review PDF](delivery/VietGreen.pdf) · [Excel](delivery/VietGreen.xlsx) · [PBIP](delivery/PowerBI/Finance.pbip)
 
 ![Executive review](delivery/VietGreen.png)

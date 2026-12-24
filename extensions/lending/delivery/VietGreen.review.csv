@@ -1,0 +1,23 @@
+﻿Workbook,Scenario,Cell,Actual,Expected,Result
+VietGreen,base,InputAudit!E3,OK,OK,PASS
+VietGreen,base,Funding!B13,0.0,0,PASS
+VietGreen,base,Returns!B29,2.5757174171303632e-14,0,PASS
+VietGreen,base,Returns!C29,0.0,0,PASS
+VietGreen,base,Returns!B30,0.0,0,PASS
+VietGreen,base,Returns!C30,0.0,0,PASS
+VietGreen,base,Physical!B15,0.0,0,PASS
+VietGreen,Terms!B6 = 3800,Returns!E26,-75.41655287364446,-75.41655287364446,PASS
+VietGreen,Terms!B8 = 0.9,Capacity!B9,181.5728850715685,181.5728850715685,PASS
+VietGreen,Terms!B15 = 0.11,Capacity!B9,119.96265363193162,119.96265363193153,PASS
+VietGreen,Cases!B6 = 5,Outcomes!B6,0.8614707913866293,0.8614707913866293,PASS
+VietGreen,Cases!F10 = 140,Outcomes!B10,0.6799161437500815,0.6799161437500814,PASS
+VietGreen,Terms!B25 = 0.09,Refinance!B10,-7.486085689606378,-7.486085689606348,PASS
+VietGreen,Terms!B5 = None,InputAudit!E3,HOLD,HOLD,PASS
+VietGreen,Terms!B5 = =NA(),InputAudit!E3,HOLD,HOLD,PASS
+VietGreen,Terms!B5 = 100.0,InputAudit!E3,OK,OK,PASS
+VietGreen,Terms!B5 = 550.0,InputAudit!E3,OK,OK,PASS
+VietGreen,Terms!B5 = 551.0,InputAudit!E3,HOLD,HOLD,PASS
+VietGreen,high tariff,Approval!B6,PASS,PASS,PASS
+VietGreen,high tariff,Approval!B10,HOLD,HOLD,PASS
+VietGreen,high tariff,Returns!B31,Hold,Hold,PASS
+VietGreen,Approval!B8 = 5200,Returns!B31,Verify terms,Verify terms,PASS
