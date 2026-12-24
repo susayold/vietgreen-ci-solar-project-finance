@@ -1,0 +1,23 @@
+# VietGreen · evidence intake (NOT approval)
+
+The existing GO! Mall lending review remains HOLD. This additive branch does not alter the 19-project release, the reviewed Excel/PBIP package, sponsor returns, debt sizing or price. [GreenYellow's project case](https://www.greenyellow.com/en/business-case/go-mall-solar-production-gy-vietnam/) reports 10 malls, 9 MWp, 13 GWh, a rooftop PPA beginning December 2020 for 20 years, and describes 100% self-consumption among its solutions. These public headline statements do not supply metered site-by-interval histories or contract tariff schedules. The existing 9.31 GWh self-consumed is a synthetic screening assumption, not a measurement that refutes the public statement. No genuine meter records or bills are bundled.
+
+## Local evidence hand-off
+This deliberately narrow checker supports one elapsed local calendar month in Vietnam, with 15/30/60-minute energy buckets, UTC interval-starts, one agreed AC accounting boundary per site, no storage or inter-site transfers. Raw data must first be mapped to these boundaries using approved meters. No mixing of instantaneous power, cumulative registers and interval energy; convert beforehand only where meter metadata supports doing so. Supply all numeric energy quantities in integer Wh, all rates in integer VND/kWh (if finer rates or time-of-use tiers exist, stop and extend schema after owner review). Exact ties are required in this training control; real meter tolerance and loss budgets need explicit signed rules before production.
+
+Input JSON:
+- `scope`: OWNER_DECLARED_EVIDENCE or SYNTHETIC_TEST_ONLY. Neither grants funding. `start/end/as_of`: YYYY-MM-DDTHH:MM:SSZ. End is exclusive. Local timezone Asia/Ho_Chi_Minh; one full calendar month; as_of after coverage and not a future date.
+- `interval_minutes`: 15, 30 or 60. `sites`: each site_id and globally unique meter_id denote the reviewed **metering boundary** (not necessarily one sensor); boundary AC_NO_STORAGE_SINGLE_SITE; boundary_evidence, meter_evidence, curtailment_evidence, billing_evidence locators; source_owner and reviewer distinct strings.
+- `intervals`: site_id, meter_id, start, quality COMPLETE, generation_wh (AC energy generated AFTER curtailment), load_wh, import_wh, export_wh, curtailment_wh (documented estimate of lost-possible output, not a second subtraction). Require generation+import=load+export, export≤generation, import≤load at every site×interval. Real meter/location differences need a signed model. No netting across sites, no missing-as-zero, no duplicate/unknown row.
+- `monthly_bills`: site_id, meter_id, start/end, locator, generation_wh/load_wh/import_wh/export_wh. This is a same-boundary monthly control totals **bundle** supported by independent registers, billing and generation/load statements, not a claim that a utility bill directly contains all four. Exact per-site ties.
+- `tariffs`: site_id, ppa_locator, excess_settlement_locator (written confirmation even when zero), import_tariff_locator, effective_start/end covering the entire month, self_use_vnd_per_kwh, export_vnd_per_kwh, import_vnd_per_kwh, excess_mode PAID or NO_PAYMENT_DOCUMENTED. No default import, surplus or assumed revenue. Longer contract terms, EPC offers, P90 methodology and lender terms remain outside this gate.
+
+Names, locators and declared ownership are not authenticated; the system only tests structured evidence coverage/consistency. Collect signed/readable files, meter register granularity, actual dates, invoicing/tariff terms, loss/curtailment estimation methodology and review receipts outside this training branch. Keep confidential files local; never commit actual meter, counterparty or tariff documents here. If there is storage, site-to-site transfer, partial period, missing evidence, rounding mismatch, multiple settlement tariffs, or an unsupported boundary, do not bypass: HOLD pending approved schema/evidence.
+
+## Run
+```sh
+python -B -m unittest -v test_readiness
+python -B -c "import json; from test_readiness import fixture; print(json.dumps(fixture()))" > synthetic.json
+python -B readiness.py synthetic.json
+```
+The generated fixture is fictional and test-only: two fictional sites × 672 hourly intervals in February 2026. Internal data_checks PASS, approval HOLD, next_step COLLECT_OR_CORRECT_EVIDENCE; a missing hourly bucket makes the checker HOLD (exit 2). Owner-declared complete inputs merely allow DOCUMENTARY_REVIEW_ONLY. Nothing authorizes investment/loan, recognizes actual revenue, or reruns booked values. A passing billing month does not establish P90 generation or full underwriting readiness.
