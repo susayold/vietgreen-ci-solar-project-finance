@@ -11,6 +11,8 @@ FLOWS = ('generation_wh','load_wh','import_wh','export_wh')
 REQUIRED_SOURCE = ('meter_evidence','curtailment_evidence','billing_evidence')
 def string(v):
     return isinstance(v,str) and bool(v.strip())
+def normalized(v):
+    return v.strip().casefold() if string(v) else ''
 def nonnegative(v):
     return type(v) is int and v >= 0
 def stamp(v):
@@ -55,18 +57,18 @@ def _check(d):
     sites=unique_map(array(d,'sites'),lambda s:s.get('site_id'))
     if not sites: raise ValueError('at least one site required')
     if len(sites)*len(expected)>200000: raise ValueError('split larger intake into smaller explicitly scoped batches')
-    ids=set()
+    ids=set(); normalized_sites=set()
     problems=[]
     def fail(msg): problems.append(msg)
     for sid,s in sites.items():
         if not string(sid) or not string(s.get('meter_id')): raise ValueError('invalid site/meter identifier')
         mid=s['meter_id']
-        if mid in ids: raise ValueError('one physical boundary meter must not be reused across sites')
-        ids.add(mid)
+        if normalized(mid) in ids or normalized(sid) in normalized_sites: raise ValueError('duplicate site or meter identifier after normalization')
+        ids.add(normalized(mid)); normalized_sites.add(normalized(sid))
         if s.get('boundary')!='AC_NO_STORAGE_SINGLE_SITE' or not string(s.get('boundary_evidence')):
             fail(sid+': verify boundary, no storage and metering scope')
         if not all(string(s.get(k)) for k in REQUIRED_SOURCE): fail(sid+': missing source locators')
-        if not all(string(s.get(k)) for k in ('source_owner','reviewer')) or s.get('source_owner')==s.get('reviewer'):
+        if not all(string(s.get(k)) for k in ('source_owner','reviewer')) or normalized(s.get('source_owner'))==normalized(s.get('reviewer')):
             fail(sid+': source owner and distinct reviewer required')
     rows=unique_map(array(d,'intervals'),lambda x:(x.get('site_id'),x.get('meter_id'),stamp(x.get('start'))))
     observed=Counter(); totals={sid:{k:0 for k in FLOWS} for sid in sites}
@@ -111,6 +113,10 @@ def _check(d):
         if term.get('excess_mode') not in ('PAID','NO_PAYMENT_DOCUMENTED') or (term.get('excess_mode')=='PAID' and not (money_rate(term,'export_vnd_per_kwh') and term['export_vnd_per_kwh']>0)) or (term.get('excess_mode')=='NO_PAYMENT_DOCUMENTED' and term.get('export_vnd_per_kwh')!=0):
             fail(sid+': inconsistent surplus settlement terms')
     synthetic=d['scope']=='SYNTHETIC_TEST_ONLY'
+    # Catch explicit test markers. This is not origin authentication or tamper protection.
+    if not synthetic and any(normalized(v).startswith(('test-','training-','synthetic-'))
+        for scope in (sites.values(),bills.values(),terms.values()) for r in scope for v in r.values() if string(v)):
+        fail('explicit synthetic/test marker in owner-declared evidence')
     return dict(data_checks='PASS' if not problems else 'HOLD',approval='HOLD',
         next_step=('DOCUMENTARY_REVIEW_ONLY' if not synthetic and not problems else 'COLLECT_OR_CORRECT_EVIDENCE'),
         scope=d['scope'],coverage=coverage,issue_count=len(problems),issues=problems[:100],

@@ -37,7 +37,13 @@ class IntakeTests(unittest.TestCase):
         self.assertNotIn('revenue',r)
     def test_declared_not_authenticated(self):
         self.d['scope']='OWNER_DECLARED_EVIDENCE'
-        r=check(self.d);self.assertEqual((r['data_checks'],r['approval'],r['next_step']),('PASS','HOLD','DOCUMENTARY_REVIEW_ONLY'))
+        r=check(self.d);self.assertEqual((r['data_checks'],r['approval'],r['next_step']),('HOLD','HOLD','COLLECT_OR_CORRECT_EVIDENCE'))
+        # Removing explicit marker does not prove provenance. Still no approval.
+        def unmark(o):
+            if isinstance(o,dict):return {k:unmark(v) for k,v in o.items()}
+            if isinstance(o,list):return [unmark(v) for v in o]
+            return o.replace('TRAINING-','DEMO_').replace('TEST-','DEMO_') if isinstance(o,str) else o
+        r=check(unmark(self.d));self.assertEqual((r['data_checks'],r['approval'],r['next_step']),('PASS','HOLD','DOCUMENTARY_REVIEW_ONLY'))
     def test_absent_interval(self):
         self.d['intervals'].pop();self.blocked()
     def test_duplicate_interval(self):
@@ -50,7 +56,7 @@ class IntakeTests(unittest.TestCase):
     def test_scope_meter_mismatch(self):
         self.d['intervals'][0]['meter_id']=self.d['sites'][1]['meter_id'];self.blocked()
     def test_reused_meter_invalid(self):
-        self.d['sites'][1]['meter_id']=self.d['sites'][0]['meter_id'];self.blocked()
+        self.d['sites'][1]['meter_id']=' '+self.d['sites'][0]['meter_id'].lower()+' ';self.blocked()
     def test_quality_missing(self):
         self.d['intervals'][0]['quality']='MISSING';self.blocked()
     def test_missing_curtailment_not_zero(self):
@@ -69,7 +75,7 @@ class IntakeTests(unittest.TestCase):
     def test_bill_mismatch(self):
         self.d['monthly_bills'][0]['load_wh']+=1;self.blocked()
     def test_missing_proof_reviewer(self):
-        self.d['sites'][0]['reviewer']=self.d['sites'][0]['source_owner'];self.blocked()
+        self.d['sites'][0]['reviewer']=' '+self.d['sites'][0]['source_owner'].upper()+' ';self.blocked()
     def test_malformed_objects(self):
         for k in ('sites','intervals','monthly_bills','tariffs'):
             d=deepcopy(self.d);d[k]={};self.assertEqual(check(d)['data_checks'],'INVALID')
