@@ -24,3 +24,11 @@ The user request is the controlling instruction: continue the remediation plan, 
 ## Deliberate non-claims
 
 This phase does not claim bankability, legal billing confirmation, lender credit approval, transaction readiness, or recruiter readiness. Those gates require external transaction evidence and remain open until uploaded through the controlled evidence process.
+
+## Lender floor and repayment test
+
+For the synthetic V4 cases, target debt equals adjusted CAPEX times the leverage limit. At each trial tariff, the model compares this target with the lowest of amortizing DSCR capacity, loan-life discounted cash flow divided by the LLCR floor, and project-life discounted cash flow divided by the PLCR floor. The lender residual is supportable principal divided by target principal minus one. A zero leverage target has no lender price constraint.
+
+The DSCR sizing limit uses the strictest of the sizing, sculpting and minimum covenant ratios. The payment schedule uses the stricter of the sculpting and covenant ratios. Principal must be fully repaid within the stated tenor. An interest-only payment can meet a period coverage test while leaving a balance at maturity.
+
+Run `python -m unittest discover -s tests -p test_facility_limits.py` for the synthetic maturity, threshold, tenor and zero-debt cases. This change applies to the core facility calculation and V4 engines. The archived recruiter revision retains its separately frozen inputs and outputs.

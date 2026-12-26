@@ -19,10 +19,8 @@ if str(ROOT) not in sys.path:
 
 from analytics.capex_engine import build_capex_schedule
 from analytics.debt_sculpting import (
-    backward_capacity,
+    facility_limits,
     coverage_ratio,
-    discounted_value,
-    forward_rebuild,
 )
 from analytics.v4_returns import xirr, xnpv
 
@@ -169,32 +167,17 @@ def capex_by_project(capex_rows, construction_rows, project_id):
 
 def debt_metrics(cfads, capex, debt_row, rate_override=None):
     rate = float(rate_override if rate_override is not None else num(debt_row, "all_in_rate", BASE_RATE))
-    tenor = int(num(debt_row, "debt_tenor_years", 10))
-    sizing_dscr = num(debt_row, "sizing_dscr", 1.30)
-    sculpting_dscr = num(debt_row, "sculpting_dscr", sizing_dscr)
-    llcr_floor = num(debt_row, "llcr_floor", 1.35)
-    leverage_cap = num(debt_row, "leverage_cap", 0.65)
-    dscr_cap, _ = backward_capacity(cfads[:tenor], rate, sizing_dscr)
-    llcr_cap = discounted_value(cfads[:tenor], rate) / llcr_floor if llcr_floor else 0.0
-    plcr_cap = discounted_value(cfads, rate) / num(debt_row, "plcr_floor", 1.25)
-    leverage_amount = float(capex) * leverage_cap
-    debt = max(0.0, min(dscr_cap, llcr_cap, plcr_cap, leverage_amount))
-    schedule = forward_rebuild(debt, cfads[:tenor], rate, sculpting_dscr)
-    service = [num(item, "debt_service") for item in schedule]
-    min_dscr = coverage_ratio(cfads[:tenor], service)
+    limits = facility_limits(cfads, capex, debt_row, rate)
+    service = [item["debt_service"] for item in limits["schedule"]]
     return {
-        "debt": debt,
-        "equity_required": float(capex) - debt,
+        "debt": limits["debt"],
+        "equity_required": float(capex) - limits["debt"],
         "rate": rate,
-        "tenor": tenor,
+        "tenor": limits["tenor"],
         "service": service,
-        "min_dscr": min_dscr,
-        "binding_cap": (
-            "DSCR" if dscr_cap <= min(llcr_cap, plcr_cap, leverage_amount)
-            else "LLCR" if llcr_cap <= min(plcr_cap, leverage_amount)
-            else "PLCR" if plcr_cap <= leverage_amount
-            else "LEVERAGE"
-        ),
+        "min_dscr": coverage_ratio(cfads[:limits["tenor"]], service),
+        "binding_cap": limits["binding_cap"],
+        "cash_flow_capacity": limits["cash_flow_capacity"],
     }
 
 
@@ -321,20 +304,23 @@ def solve_ppa(project, self_kwh_p50, capex_factor, ppa_tenor, debt_row):
     def sponsor_value(price):
         return evaluate(project, price, self_kwh_p50, debt_row, capex_factor=capex_factor, ppa_tenor=ppa_tenor)["equity_npv_vnd"]
 
+    target = num(project, "_capex_vnd") * float(capex_factor) * num(debt_row, "leverage_cap", 0.65)
+
     def lender_value(price):
         current = evaluate(project, price, self_kwh_p50, debt_row, capex_factor=capex_factor, ppa_tenor=ppa_tenor)
-        full_debt = num(project, "_capex_vnd") * float(capex_factor) * num(debt_row, "leverage_cap", 0.65)
-        schedule = forward_rebuild(full_debt, current["cfads"][:int(num(debt_row, "debt_tenor_years", 10))], current["rate"], num(debt_row, "sculpting_dscr", 1.30))
-        full_service = [num(item, "debt_service") for item in schedule]
-        dscr = coverage_ratio(current["cfads"][:len(full_service)], full_service)
-        return dscr - num(debt_row, "minimum_covenant_dscr", 1.20)
+        # DSCR on an interest-only payment can pass while principal remains due.
+        # Compare the unconstrained amortizing capacity with the requested facility.
+        return current["cash_flow_capacity"] / target - 1.0
 
     customer = solve_root(customer_value, increasing=False, initial_high=initial_high)
     sponsor = solve_root(sponsor_value, increasing=True, initial_high=initial_high)
-    lender = solve_root(lender_value, increasing=True, initial_high=initial_high)
+    lender = (solve_root(lender_value, increasing=True, initial_high=initial_high) if target else
+              {"price": 0.0, "residual": 0.0, "iterations": 0, "interval": 0.0, "status": "NO_DEBT"})
     ceiling = customer["price"]
     lower = max(sponsor["price"], lender["price"])
-    feasible = lower <= ceiling + 1e-6
+    feasible = lower <= ceiling + 1e-6 and all(
+        result["status"] != "BOUNDARY_NO_ROOT" for result in (customer, sponsor, lender)
+    )
     return {
         "customer_ceiling_vnd_kwh": ceiling,
         "sponsor_floor_vnd_kwh": sponsor["price"],

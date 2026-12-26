@@ -19,7 +19,7 @@ if str(BASE_DIR) not in sys.path:
 
 from analytics.cash_flow import project_cash_flow
 from analytics.debt_sculpting import (
-    backward_capacity,
+    facility_limits,
     coverage_ratio,
     discounted_value,
     forward_rebuild,
@@ -104,38 +104,8 @@ def hash_profile(hourly):
 
 
 def facility_size(cfads, capex, terms, rate_override=None, llcr_rate_override=None, plcr_rate_override=None):
-    tenor = int(num(terms, "debt_tenor_years", 10))
     rate = float(rate_override if rate_override is not None else num(terms, "all_in_rate", 0.085))
-    sizing_dscr = num(terms, "sizing_dscr", 1.30)
-    sculpting_dscr = num(terms, "sculpting_dscr", sizing_dscr)
-    llcr_floor = num(terms, "llcr_floor", 1.35)
-    plcr_floor = num(terms, "plcr_floor", 1.25)
-    leverage_cap = num(terms, "leverage_cap", 0.65)
-    llcr_rate = float(llcr_rate_override if llcr_rate_override is not None else rate)
-    plcr_rate = float(plcr_rate_override if plcr_rate_override is not None else rate)
-    maturity_cfads = list(cfads[:tenor])
-    dscr_cap, _ = backward_capacity(maturity_cfads, rate, sizing_dscr)
-    llcr_cap = discounted_value(maturity_cfads, llcr_rate) / llcr_floor if llcr_floor else 0.0
-    plcr_cap = discounted_value(cfads, plcr_rate) / plcr_floor if plcr_floor else 0.0
-    leverage_cap_amount = float(capex) * leverage_cap
-    debt = max(0.0, min(dscr_cap, llcr_cap, plcr_cap, leverage_cap_amount))
-    schedule = forward_rebuild(debt, maturity_cfads, rate, sculpting_dscr)
-    return {
-        "debt": debt,
-        "rate": rate,
-        "tenor": tenor,
-        "dscr_cap": dscr_cap,
-        "llcr_cap": llcr_cap,
-        "plcr_cap": plcr_cap,
-        "leverage_cap": leverage_cap_amount,
-        "schedule": schedule,
-        "binding_cap": (
-            "DSCR" if dscr_cap <= min(llcr_cap, plcr_cap, leverage_cap_amount)
-            else "LLCR" if llcr_cap <= min(plcr_cap, leverage_cap_amount)
-            else "PLCR" if plcr_cap <= leverage_cap_amount
-            else "LEVERAGE"
-        ),
-    }
+    return facility_limits(cfads, capex, terms, rate, llcr_rate_override, plcr_rate_override)
 
 
 def build_project(row, ppa_term, capex_summary, solar_resource, assumptions, tariffs, terms, rates):

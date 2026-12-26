@@ -80,3 +80,56 @@ def coverage_ratio(cfads, debt_service):
     if not all(map(isfinite, values)) or any(not isfinite(x) or x < 0 for x in services):
         raise ValueError("Invalid CFADS or debt service")
     return min((cash / service for cash, service in zip(values, services) if service > 0), default=0.0)
+
+
+def facility_limits(cfads, capex, terms, rate, llcr_rate=None, plcr_rate=None):
+    """Return supportable principal before the leverage ceiling and its repayment schedule."""
+    def term(key, default):
+        value = terms.get(key)
+        return float(default if value in (None, "") else value)
+
+    years = term("debt_tenor_years", 10)
+    if not years.is_integer() or not 1 <= years <= len(cfads):
+        raise ValueError("Debt tenor must be a whole number within the cash flow horizon")
+    tenor = int(years)
+    sizing = term("sizing_dscr", 1.30)
+    sculpting = term("sculpting_dscr", sizing)
+    covenant = term("minimum_covenant_dscr", 1.20)
+    llcr = term("llcr_floor", 1.35)
+    plcr = term("plcr_floor", 1.25)
+    leverage = term("leverage_cap", 0.65)
+    capex = float(capex)
+    if not isfinite(capex) or capex < 0 or not 0 <= leverage <= 1:
+        raise ValueError("Invalid capex or leverage ceiling")
+    if not all(isfinite(x) and x > 0 for x in (sizing, sculpting, covenant, llcr, plcr)):
+        raise ValueError("Coverage requirements must be positive and finite")
+    loan_rate = rate if llcr_rate is None else float(llcr_rate)
+    project_rate = rate if plcr_rate is None else float(plcr_rate)
+    if not all(isfinite(x) and x >= 0 for x in (rate, loan_rate, project_rate)):
+        raise ValueError("Debt and coverage discount rates must be finite and nonnegative")
+    flows = [float(x) for x in cfads]
+    if not all(map(isfinite, flows)):
+        raise ValueError("Non-finite project cash flow")
+    loan = flows[:tenor]
+    # Sizing may be more conservative than the contractual payment schedule.
+    # The schedule must still amortize under both sculpting and covenant limits.
+    service_target = max(sculpting, covenant)
+    dscr_limit, _ = backward_capacity(loan, rate, max(sizing, service_target))
+    caps = {
+        "DSCR": dscr_limit,
+        "LLCR": discounted_value(loan, loan_rate) / llcr,
+        "PLCR": discounted_value(flows, project_rate) / plcr,
+    }
+    support = max(0.0, min(caps.values()))
+    caps["LEVERAGE"] = capex * leverage
+    debt = min(support, caps["LEVERAGE"])
+    schedule = forward_rebuild(debt, loan, rate, service_target)
+    if schedule[-1]["closing"] > max(1e-6, debt * 1e-10):
+        raise ValueError("Debt outstanding at maturity")
+    return {
+        "debt": debt, "rate": rate, "tenor": tenor,
+        "dscr_cap": caps["DSCR"], "llcr_cap": caps["LLCR"],
+        "plcr_cap": caps["PLCR"], "leverage_cap": caps["LEVERAGE"],
+        "cash_flow_capacity": support, "schedule": schedule,
+        "binding_cap": min(caps, key=caps.get),
+    }
