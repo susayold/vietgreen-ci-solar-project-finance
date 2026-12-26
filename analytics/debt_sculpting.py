@@ -13,18 +13,21 @@ def annuity_factor(rate, periods):
 
 def backward_capacity(cfads, rate, sculpting_dscr):
     """Size debt by reverse-solving DSCR-constrained debt service."""
+    from math import isfinite
+    if not isfinite(rate) or rate < 0 or not isfinite(sculpting_dscr) or sculpting_dscr <= 0:
+        raise ValueError("Expected a nonnegative rate and a positive DSCR")
+    flows = [float(value) for value in cfads]
+    if not all(map(isfinite, flows)):
+        raise ValueError("Non-finite CFADS")
     closing = 0.0
-    openings = []
-    services = []
-    for cash in reversed([max(0.0, float(value)) for value in cfads]):
-        service = cash / sculpting_dscr if sculpting_dscr else 0.0
+    for cash in reversed(flows):
+        service = max(0.0, cash) / sculpting_dscr
+        # No capitalized interest. Both current interest and the residual
+        # principal carried into the next period must be affordable.
         opening = (closing + service) / (1.0 + rate)
-        openings.append(opening)
-        services.append(service)
-        closing = opening
-    openings.reverse()
-    services.reverse()
-    return (openings[0] if openings else 0.0), services
+        closing = min(opening, service / rate) if rate else opening
+    schedule = forward_rebuild(closing, flows, rate, sculpting_dscr)
+    return closing, [row["debt_service"] for row in schedule]
 
 
 def forward_rebuild(initial_debt, cfads, rate, sculpting_dscr):

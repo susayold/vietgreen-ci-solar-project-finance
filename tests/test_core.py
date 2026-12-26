@@ -16,6 +16,20 @@ class CoreTests(unittest.TestCase):
         self.assertAlmostEqual(sum(p["load"]), 1000000, places=5)
         self.assertAlmostEqual(sum(p["solar"]), 1200000, places=5)
 
+    def test_interest_floor_and_replay(self):
+        for cash in ([0, 121], [-1, 121], [11, 500], [110, 0, 500]):
+            debt, payments = backward_capacity(cash, 0.1, 1.1)
+            rows = forward_rebuild(debt, cash, 0.1, 1.1)
+            self.assertEqual(payments, [r["debt_service"] for r in rows])
+            for available, payment in zip(cash, payments):
+                self.assertLessEqual(payment * 1.1, max(available, 0) + 1e-8)
+            self.assertAlmostEqual(rows[-1]["closing"], 0)
+        self.assertAlmostEqual(backward_capacity([11, 500], .1, 1.1)[0], 100)
+        self.assertEqual(backward_capacity([0, 121], .1, 1.1)[0], 0)
+        self.assertAlmostEqual(backward_capacity([0, 121], 0, 1.1)[0], 110)
+        with self.assertRaises(ValueError):
+            backward_capacity([100], .1, 0)
+
     def test_debt_closes(self):
         initial, service = backward_capacity([100, 100, 100], 0.08, 1.3)
         rows = forward_rebuild(initial, [100, 100, 100], 0.08, 1.3)
